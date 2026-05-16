@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Anotaciones">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Anotaciones</title>
+  <style>
+    :root{
+      --bg:#edf3fb;
+      --panel:#ffffff;
+      --ink:#111827;
+      --muted:#64748b;
+      --line:#d8e1ee;
+      --line-strong:#b8c7da;
+      --head:#f8fafc;
+      --primary:#2563eb;
+      --primary-dark:#1d4ed8;
+      --danger:#ef4444;
+      --ok:#10b981;
+      --warn:#f59e0b;
+      --violet:#8b5cf6;
+      --shadow:0 14px 36px rgba(15,23,42,.12);
+      --radius:22px;
+      --rowHeader:46px;
+      --cellHeight:54px;
+      --colDate:118px;
+      --colTitle:170px;
+      --colCat:135px;
+      --colStatus:135px;
+      --colNote:300px;
+      --colCustom:160px;
+    }
+
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body{ height:100%; margin:0; }
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(37,99,235,.16), transparent 34%),
+        radial-gradient(circle at 100% 15%, rgba(139,92,246,.13), transparent 32%),
+        linear-gradient(180deg,#f8fbff 0%, var(--bg) 100%);
+      overflow:hidden;
+    }
+
+    .app{
+      height:100dvh;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:max(12px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    }
+
+    .topbar{
+      flex:0 0 auto;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:12px;
+      border-radius:24px;
+      background:rgba(255,255,255,.82);
+      border:1px solid rgba(255,255,255,.78);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+
+    .logo{
+      width:44px;
+      height:44px;
+      border-radius:14px;
+      background:linear-gradient(135deg,#2563eb,#111827);
+      color:white;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      box-shadow:0 9px 20px rgba(37,99,235,.32);
+      flex:0 0 auto;
+      letter-spacing:-.5px;
+    }
+
+    .titleBlock{ min-width:0; }
+    .title{
+      font-size:18px;
+      font-weight:900;
+      line-height:1.05;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .subtitle{
+      margin-top:3px;
+      color:var(--muted);
+      font-size:12px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .saveState{
+      flex:0 0 auto;
+      font-size:12px;
+      color:#334155;
+      background:#f1f5f9;
+      border:1px solid #e2e8f0;
+      padding:7px 10px;
+      border-radius:999px;
+      white-space:nowrap;
+    }
+
+    .toolbar{
+      flex:0 0 auto;
+      display:flex;
+      gap:8px;
+      overflow-x:auto;
+      padding:2px 1px 4px;
+      scrollbar-width:none;
+    }
+    .toolbar::-webkit-scrollbar{ display:none; }
+
+    button,.fileBtn{
+      appearance:none;
+      border:1px solid rgba(203,213,225,.9);
+      border-radius:15px;
+      padding:11px 13px;
+      background:white;
+      color:#111827;
+      font-size:14px;
+      font-weight:800;
+      box-shadow:0 7px 18px rgba(15,23,42,.08);
+      white-space:nowrap;
+      cursor:pointer;
+      user-select:none;
+    }
+    button:active,.fileBtn:active{ transform:scale(.98); }
+    button.primary{
+      color:white;
+      border:0;
+      background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    }
+    button.danger{
+      color:white;
+      border:0;
+      background:linear-gradient(135deg,#ef4444,#b91c1c);
+    }
+    input[type=file]{ display:none; }
+
+    .searchRow{
+      flex:0 0 auto;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background:rgba(255,255,255,.86);
+      border:1px solid rgba(203,213,225,.9);
+      border-radius:18px;
+      padding:8px;
+      box-shadow:0 8px 20px rgba(15,23,42,.08);
+    }
+    .searchBox{
+      flex:1;
+      min-width:0;
+      height:39px;
+      border:1px solid #e2e8f0;
+      outline:none;
+      border-radius:13px;
+      background:#f8fafc;
+      color:var(--ink);
+      padding:0 12px;
+      font-size:15px;
+    }
+    .counter{
+      color:#475569;
+      background:#f1f5f9;
+      border:1px solid #e2e8f0;
+      padding:10px 11px;
+      border-radius:13px;
+      font-size:13px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    .sheetWrap{
+      flex:1 1 auto;
+      min-height:0;
+      border-radius:24px;
+      background:rgba(255,255,255,.76);
+      border:1px solid rgba(255,255,255,.82);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .scroller{
+      width:100%;
+      height:100%;
+      overflow:auto;
+      -webkit-overflow-scrolling:touch;
+      background:white;
+    }
+
+    table{
+      border-collapse:separate;
+      border-spacing:0;
+      table-layout:fixed;
+      min-width:max-content;
+    }
+
+    thead th{
+      position:sticky;
+      top:0;
+      z-index:5;
+      height:44px;
+      background:linear-gradient(180deg,#ffffff,#f1f5f9);
+      border-right:1px solid var(--line);
+      border-bottom:1px solid var(--line-strong);
+      color:#334155;
+      font-size:13px;
+      text-align:left;
+      padding:0 10px;
+      font-weight:900;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    thead th.corner{
+      left:0;
+      z-index:8;
+      width:var(--rowHeader);
+      min-width:var(--rowHeader);
+      max-width:var(--rowHeader);
+      text-align:center;
+      color:white;
+      background:#111827;
+      border-right:1px solid rgba(255,255,255,.14);
+      border-bottom:1px solid #111827;
+    }
+
+    thead th .headInput{
+      width:100%;
+      border:0;
+      background:transparent;
+      outline:none;
+      color:#334155;
+      font:inherit;
+      font-weight:900;
+      padding:0;
+    }
+
+    tbody th{
+      position:sticky;
+      left:0;
+      z-index:4;
+      width:var(--rowHeader);
+      min-width:var(--rowHeader);
+      max-width:var(--rowHeader);
+      height:var(--cellHeight);
+      background:linear-gradient(90deg,#ffffff,#f8fafc);
+      border-right:1px solid var(--line-strong);
+      border-bottom:1px solid var(--line);
+      color:#64748b;
+      font-size:13px;
+      text-align:center;
+      font-weight:900;
+    }
+
+    tr.selected tbody th,
+    tbody tr.selected th{
+      background:#dbeafe;
+      color:#1d4ed8;
+    }
+
+    td{
+      height:var(--cellHeight);
+      border-right:1px solid var(--line);
+      border-bottom:1px solid var(--line);
+      background:white;
+      padding:0;
+      vertical-align:top;
+      position:relative;
+    }
+    tbody tr:nth-child(even) td{ background:#fbfdff; }
+    tbody tr.selected td{ background:#eff6ff; }
+
+    .w-date{ width:var(--colDate); min-width:var(--colDate); max-width:var(--colDate); }
+    .w-title{ width:var(--colTitle); min-width:var(--colTitle); max-width:var(--colTitle); }
+    .w-cat{ width:var(--colCat); min-width:var(--colCat); max-width:var(--colCat); }
+    .w-status{ width:var(--colStatus); min-width:var(--colStatus); max-width:var(--colStatus); }
+    .w-note{ width:var(--colNote); min-width:var(--colNote); max-width:var(--colNote); }
+    .w-custom{ width:var(--colCustom); min-width:var(--colCustom); max-width:var(--colCustom); }
+
+    .cellInput,.cellSelect,.cellArea{
+      width:100%;
+      height:100%;
+      border:0;
+      outline:none;
+      background:transparent;
+      color:var(--ink);
+      font-family:inherit;
+      font-size:15px;
+      padding:0 10px;
+      border-radius:0;
+      -webkit-appearance:none;
+    }
+
+    .cellInput:focus,.cellSelect:focus,.cellArea:focus{
+      background:#eaf2ff;
+      box-shadow:inset 0 0 0 2px var(--primary);
+    }
+
+    .cellArea{
+      resize:none;
+      padding-top:9px;
+      line-height:1.25;
+    }
+
+    .cellSelect{
+      font-weight:800;
+      padding-right:22px;
+    }
+
+    .chipPreview{
+      position:absolute;
+      left:8px;
+      top:8px;
+      pointer-events:none;
+      padding:7px 9px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:900;
+      color:white;
+      opacity:.95;
+    }
+    .cellSelect.statusSelect{
+      color:transparent;
+    }
+
+    .s-pendiente{ background:#f59e0b; }
+    .s-en-curso{ background:#2563eb; }
+    .s-hecho{ background:#10b981; }
+    .s-importante{ background:#ef4444; }
+    .s-archivado{ background:#64748b; }
+
+    .rowActions{
+      display:flex;
+      gap:6px;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+    }
+    .tiny{
+      min-width:34px;
+      height:34px;
+      padding:0;
+      border-radius:12px;
+      font-size:16px;
+      box-shadow:none;
+      background:#f8fafc;
+    }
+
+    .empty{
+      display:none;
+      position:absolute;
+      inset:auto 14px 14px 14px;
+      background:rgba(17,24,39,.9);
+      color:white;
+      border-radius:18px;
+      padding:12px 14px;
+      font-size:13px;
+      line-height:1.3;
+      box-shadow:0 10px 28px rgba(15,23,42,.2);
+    }
+    .empty.show{ display:block; }
+
+    .modalMask{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:flex-end;
+      padding:16px;
+      background:rgba(15,23,42,.42);
+      z-index:40;
+    }
+    .modalMask.show{ display:flex; }
+    .modal{
+      width:100%;
+      background:white;
+      border-radius:26px;
+      padding:18px;
+      box-shadow:0 26px 90px rgba(15,23,42,.34);
+    }
+    .modal h2{
+      margin:0 0 8px;
+      font-size:20px;
+    }
+    .modal p{
+      margin:0 0 14px;
+      color:#475569;
+      line-height:1.35;
+    }
+    .modalActions{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+    }
+
+    @media (max-width:430px){
+      .saveState{ display:none; }
+      .title{ font-size:17px; }
+      .subtitle{ font-size:11px; }
+      button,.fileBtn{ padding:10px 12px; font-size:13px; }
+      .counter{ font-size:12px; padding:9px 10px; }
+      :root{
+        --colDate:112px;
+        --colTitle:155px;
+        --colCat:125px;
+        --colStatus:126px;
+        --colNote:260px;
+      }
+    }
+
+    @media (min-width:768px){
+      .app{
+        max-width:1220px;
+        margin:0 auto;
+        padding:18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">AN</div>
+        <div class="titleBlock">
+          <div class="title">Anotaciones</div>
+          <div class="subtitle">Tabla editable · bonita · guardada en este iPhone</div>
+        </div>
+      </div>
+      <div class="saveState" id="saveState">Guardado</div>
+    </header>
+
+    <nav class="toolbar">
+      <button class="primary" id="addRow">+ Anotación</button>
+      <button id="addColumn">+ Columna</button>
+      <button id="duplicateRow">Duplicar fila</button>
+      <button id="exportJson">Copia seguridad</button>
+      <button id="exportCsv">Exportar CSV</button>
+      <label class="fileBtn" for="importJson">Importar</label>
+      <input id="importJson" type="file" accept=".json,application/json">
+      <button class="danger" id="clearAll">Vaciar</button>
+    </nav>
+
+    <section class="searchRow">
+      <input class="searchBox" id="searchBox" autocomplete="off" placeholder="Buscar en tus anotaciones...">
+      <div class="counter" id="counter">0 filas</div>
+    </section>
+
+    <main class="sheetWrap">
+      <div class="scroller">
+        <table id="table"></table>
+      </div>
+      <div class="empty" id="emptyMsg">No hay resultados con ese filtro.</div>
+    </main>
+  </div>
+
+  <div class="modalMask" id="modalMask">
+    <div class="modal">
+      <h2>Vaciar anotaciones</h2>
+      <p>Se borrarán las anotaciones guardadas en este iPhone. Las copias exportadas no se borran.</p>
+      <div class="modalActions">
+        <button id="cancelClear">Cancelar</button>
+        <button class="danger" id="confirmClear">Vaciar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "anotaciones_tabla_pwa_v1";
+
+  const DEFAULT_COLUMNS = [
+    {id:"date", label:"Fecha", type:"date", width:"w-date", locked:true},
+    {id:"title", label:"Título", type:"text", width:"w-title", locked:true},
+    {id:"category", label:"Categoría", type:"text", width:"w-cat", locked:true},
+    {id:"note", label:"Nota", type:"area", width:"w-note", locked:true},
+    {id:"status", label:"Estado", type:"status", width:"w-status", locked:true}
+  ];
+
+  const STATUS_OPTIONS = ["Pendiente","En curso","Hecho","Importante","Archivado"];
+
+  let state = loadState();
+  let selectedRowId = state.rows[0]?.id || null;
+  let saveTimer = null;
+
+  const table = document.getElementById("table");
+  const saveState = document.getElementById("saveState");
+  const searchBox = document.getElementById("searchBox");
+  const counter = document.getElementById("counter");
+  const emptyMsg = document.getElementById("emptyMsg");
+  const modalMask = document.getElementById("modalMask");
+
+  function today(){
+    const d = new Date();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+
+  function uid(){
+    return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+
+  function createInitialState(){
+    const rows = [
+      {
+        id:uid(),
+        cells:{
+          date:today(),
+          title:"Ejemplo",
+          category:"Personal",
+          note:"Escribe aquí una anotación. Puedes usar varias líneas.",
+          status:"Pendiente"
+        }
+      },
+      {
+        id:uid(),
+        cells:{
+          date:today(),
+          title:"Idea",
+          category:"Trabajo",
+          note:"Añade filas, cambia títulos de columnas y usa la búsqueda.",
+          status:"En curso"
+        }
+      }
+    ];
+    return {columns: structuredClone(DEFAULT_COLUMNS), rows, updatedAt:new Date().toISOString()};
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.columns) && Array.isArray(parsed.rows)){
+          parsed.columns = parsed.columns.length ? parsed.columns : structuredClone(DEFAULT_COLUMNS);
+          parsed.rows.forEach(row => {
+            if(!row.id) row.id = uid();
+            if(!row.cells) row.cells = {};
+            parsed.columns.forEach(col => {
+              if(row.cells[col.id] === undefined) row.cells[col.id] = "";
+            });
+          });
+          return parsed;
+        }
+      }
+    }catch(e){}
+    return createInitialState();
+  }
+
+  function saveSoon(){
+    saveState.textContent = "Guardando…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 350);
+  }
+
+  function saveNow(){
+    state.updatedAt = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveState.textContent = "Guardado";
+  }
+
+  function escapeHtml(str){
+    return String(str ?? "").replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[s]));
+  }
+
+  function statusClass(value){
+    const v = String(value || "").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/\s+/g,"-");
+    if(v.includes("pendiente")) return "s-pendiente";
+    if(v.includes("curso")) return "s-en-curso";
+    if(v.includes("hecho")) return "s-hecho";
+    if(v.includes("importante")) return "s-importante";
+    if(v.includes("archivado")) return "s-archivado";
+    return "s-pendiente";
+  }
+
+  function getFilteredRows(){
+    const q = searchBox.value.trim().toLowerCase();
+    if(!q) return state.rows;
+    return state.rows.filter(row => {
+      return state.columns.some(col => String(row.cells[col.id] ?? "").toLowerCase().includes(q));
+    });
+  }
+
+  function render(){
+    const rows = getFilteredRows();
+
+    const thead = document.createElement("thead");
+    const headTr = document.createElement("tr");
+
+    const corner = document.createElement("th");
+    corner.className = "corner";
+    corner.textContent = "#";
+    headTr.appendChild(corner);
+
+    state.columns.forEach(col => {
+      const th = document.createElement("th");
+      th.className = col.width || "w-custom";
+
+      const input = document.createElement("input");
+      input.className = "headInput";
+      input.value = col.label;
+      input.title = "Toca para renombrar columna";
+      input.addEventListener("input", () => {
+        col.label = input.value;
+        saveSoon();
+      });
+
+      th.appendChild(input);
+      headTr.appendChild(th);
+    });
+
+    const actionsTh = document.createElement("th");
+    actionsTh.className = "w-custom";
+    actionsTh.textContent = "Acciones";
+    headTr.appendChild(actionsTh);
+
+    thead.appendChild(headTr);
+
+    const tbody = document.createElement("tbody");
+
+    rows.forEach((row, visibleIndex) => {
+      const tr = document.createElement("tr");
+      if(row.id === selectedRowId) tr.classList.add("selected");
+
+      const rowHead = document.createElement("th");
+      rowHead.textContent = state.rows.indexOf(row) + 1;
+      rowHead.addEventListener("click", () => selectRow(row.id));
+      tr.appendChild(rowHead);
+
+      state.columns.forEach(col => {
+        const td = document.createElement("td");
+        td.className = col.width || "w-custom";
+
+        if(col.type === "area"){
+          const area = document.createElement("textarea");
+          area.className = "cellArea";
+          area.value = row.cells[col.id] ?? "";
+          area.placeholder = "Anotación...";
+          area.addEventListener("focus", () => selectRow(row.id, false));
+          area.addEventListener("input", () => {
+            row.cells[col.id] = area.value;
+            saveSoon();
+          });
+          td.appendChild(area);
+        } else if(col.type === "status"){
+          const sel = document.createElement("select");
+          sel.className = "cellSelect statusSelect";
+          STATUS_OPTIONS.forEach(opt => {
+            const option = document.createElement("option");
+            option.value = opt;
+            option.textContent = opt;
+            sel.appendChild(option);
+          });
+          sel.value = STATUS_OPTIONS.includes(row.cells[col.id]) ? row.cells[col.id] : "Pendiente";
+          const chip = document.createElement("div");
+          chip.className = "chipPreview " + statusClass(sel.value);
+          chip.textContent = sel.value;
+          sel.addEventListener("focus", () => selectRow(row.id, false));
+          sel.addEventListener("change", () => {
+            row.cells[col.id] = sel.value;
+            chip.className = "chipPreview " + statusClass(sel.value);
+            chip.textContent = sel.value;
+            saveSoon();
+          });
+          td.appendChild(sel);
+          td.appendChild(chip);
+        } else {
+          const input = document.createElement("input");
+          input.className = "cellInput";
+          input.type = col.type === "date" ? "date" : "text";
+          input.value = row.cells[col.id] ?? "";
+          input.placeholder = col.label;
+          input.addEventListener("focus", () => selectRow(row.id, false));
+          input.addEventListener("input", () => {
+            row.cells[col.id] = input.value;
+            saveSoon();
+          });
+          td.appendChild(input);
+        }
+
+        tr.appendChild(td);
+      });
+
+      const actions = document.createElement("td");
+      actions.className = "w-custom";
+      const box = document.createElement("div");
+      box.className = "rowActions";
+
+      const up = document.createElement("button");
+      up.className = "tiny";
+      up.textContent = "↑";
+      up.title = "Subir fila";
+      up.addEventListener("click", () => moveRow(row.id, -1));
+
+      const down = document.createElement("button");
+      down.className = "tiny";
+      down.textContent = "↓";
+      down.title = "Bajar fila";
+      down.addEventListener("click", () => moveRow(row.id, 1));
+
+      const del = document.createElement("button");
+      del.className = "tiny";
+      del.textContent = "×";
+      del.title = "Eliminar fila";
+      del.addEventListener("click", () => deleteRow(row.id));
+
+      box.append(up, down, del);
+      actions.appendChild(box);
+      tr.appendChild(actions);
+
+      tbody.appendChild(tr);
+    });
+
+    table.replaceChildren(thead, tbody);
+
+    counter.textContent = `${rows.length} de ${state.rows.length}`;
+    emptyMsg.classList.toggle("show", rows.length === 0);
+  }
+
+  function selectRow(id, rerender = true){
+    selectedRowId = id;
+    if(rerender) render();
+  }
+
+  function newRow(){
+    const row = {id:uid(), cells:{}};
+    state.columns.forEach(col => {
+      if(col.id === "date") row.cells[col.id] = today();
+      else if(col.id === "status") row.cells[col.id] = "Pendiente";
+      else row.cells[col.id] = "";
+    });
+    state.rows.push(row);
+    selectedRowId = row.id;
+    saveNow();
+    render();
+    setTimeout(() => {
+      const last = table.querySelector("tbody tr.selected input, tbody tr.selected textarea");
+      if(last) last.focus();
+    }, 50);
+  }
+
+  function addColumn(){
+    const label = prompt("Nombre de la nueva columna:", "Nueva columna");
+    if(label === null) return;
+    const clean = label.trim() || "Nueva columna";
+    const id = "c_" + Date.now().toString(36);
+    state.columns.push({id, label:clean, type:"text", width:"w-custom", locked:false});
+    state.rows.forEach(row => row.cells[id] = "");
+    saveNow();
+    render();
+  }
+
+  function selectedIndex(){
+    return state.rows.findIndex(r => r.id === selectedRowId);
+  }
+
+  function duplicateSelected(){
+    const i = selectedIndex();
+    if(i < 0) return;
+    const copy = JSON.parse(JSON.stringify(state.rows[i]));
+    copy.id = uid();
+    state.rows.splice(i+1, 0, copy);
+    selectedRowId = copy.id;
+    saveNow();
+    render();
+  }
+
+  function deleteRow(id){
+    const i = state.rows.findIndex(r => r.id === id);
+    if(i < 0) return;
+    state.rows.splice(i, 1);
+    selectedRowId = state.rows[Math.min(i, state.rows.length-1)]?.id || null;
+    saveNow();
+    render();
+  }
+
+  function moveRow(id, dir){
+    const i = state.rows.findIndex(r => r.id === id);
+    const j = i + dir;
+    if(i < 0 || j < 0 || j >= state.rows.length) return;
+    const [row] = state.rows.splice(i,1);
+    state.rows.splice(j,0,row);
+    selectedRowId = id;
+    saveNow();
+    render();
+  }
+
+  function csvEscape(v){
+    const s = String(v ?? "");
+    if(/[;"\n\r]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+
+  function downloadBlob(content, filename, type){
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 500);
+  }
+
+  function exportJson(){
+    saveNow();
+    downloadBlob(JSON.stringify(state, null, 2), "anotaciones-copia.json", "application/json");
+  }
+
+  function exportCsv(){
+    const header = state.columns.map(c => csvEscape(c.label)).join(";");
+    const lines = [header];
+    state.rows.forEach(row => {
+      lines.push(state.columns.map(c => csvEscape(row.cells[c.id] ?? "")).join(";"));
+    });
+    downloadBlob(lines.join("\n"), "anotaciones.csv", "text/csv;charset=utf-8");
+  }
+
+  function importJsonFile(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!parsed || !Array.isArray(parsed.columns) || !Array.isArray(parsed.rows)){
+          throw new Error("Formato no válido");
+        }
+        state = parsed;
+        state.rows.forEach(row => {
+          if(!row.id) row.id = uid();
+          if(!row.cells) row.cells = {};
+        });
+        selectedRowId = state.rows[0]?.id || null;
+        saveNow();
+        render();
+      }catch(e){
+        alert("No se ha podido importar. Usa una copia JSON exportada desde esta app.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById("addRow").addEventListener("click", newRow);
+  document.getElementById("addColumn").addEventListener("click", addColumn);
+  document.getElementById("duplicateRow").addEventListener("click", duplicateSelected);
+  document.getElementById("exportJson").addEventListener("click", exportJson);
+  document.getElementById("exportCsv").addEventListener("click", exportCsv);
+  searchBox.addEventListener("input", render);
+
+  document.getElementById("importJson").addEventListener("change", ev => {
+    const file = ev.target.files && ev.target.files[0];
+    if(file) importJsonFile(file);
+    ev.target.value = "";
+  });
+
+  document.getElementById("clearAll").addEventListener("click", () => modalMask.classList.add("show"));
+  document.getElementById("cancelClear").addEventListener("click", () => modalMask.classList.remove("show"));
+  document.getElementById("confirmClear").addEventListener("click", () => {
+    state = createInitialState();
+    selectedRowId = state.rows[0]?.id || null;
+    saveNow();
+    render();
+    modalMask.classList.remove("show");
+  });
+  modalMask.addEventListener("click", ev => {
+    if(ev.target === modalMask) modalMask.classList.remove("show");
+  });
+
+  render();
+  saveNow();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+})();
+</script>
+</body>
+</html>
